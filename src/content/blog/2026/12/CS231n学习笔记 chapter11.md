@@ -27,7 +27,7 @@ GPU 就是 Graphics Processing Unit，最初用于图形渲染，因为其高并
 - L2 Cache：50 MB 容量，位于芯片中部，速度更快。
 - SM（Streaming Multiprocessor）：H100 这一代的数量级为 132 SMs，每个 SM 中有更加贴近计算的片上存储与执行单元，例如 L1 Cache、registers、以及用于线程协作与数据复用的 shared memory。
 
-![Inside a GPU: NVIDIA H100](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fc0640bc569cfd3f7c125ca287af3e4c009caa41e-2526x1056.png&w=3840&q=75)
+![Inside a GPU: NVIDIA H100](/assets/images/cs231n/cs231n-ce910d394c4f.webp)
 
 SM 中还包括 FP32 Cores 与 Tensor Cores，FP32 Cores 更像是传统的通用计算流水线，做的是标量或者小向量层面的乘加计算，很灵活但是吞吐量上限相对保守。而 Tensor Cores 则是为矩阵乘法定制的专用单元，一次指令将一次小矩阵块的乘加做完，其算力远超 FP32 Cores。因为训练中大量的层最终都会落到 GEMM（General Matrix Multiply），因此当计算图更加矩阵友好，并且使用混合精度去训练时，能够最大程度使用 Tensor Cores，效率会更高。
 
@@ -35,7 +35,7 @@ SM 中还包括 FP32 Cores 与 Tensor Cores，FP32 Cores 更像是传统的通�
 
 为了训练大模型，必须将成千上万个 GPU 连接起来，系统可以被抽象为一台巨型计算机，其通信带宽随着层级上升而下降。
 
-![GPU Cluster](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F69d0dfba066ea52bc7294aa3fd00107687f83855-7600x1400.png&w=3840&q=75)
+![GPU Cluster](/assets/images/cs231n/cs231n-ef8cc9d36af5.webp)
 
 算法的设计需要考虑这种非均匀访问的特性，尽量在带宽高的层级内进行频繁通信，在带宽低的层级间减少通信。
 
@@ -73,7 +73,7 @@ $$
 
 即如果将 minibatch 扩大到 MN，并且分到 M 张 GPU 上，那么梯度对这个平均操作是线性的，于是每张 GPU 只要算自己那一份数据的梯度，最后将梯度做平均，等价于在单卡上对 MN 个样本算一次梯度并且更新。
 
-![Data Parallelism](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F5f81d1d5f809af56ae5a5dfe914bf5cf37ab2d1c-2406x1364.png&w=3840&q=75)
+![Data Parallelism](/assets/images/cs231n/cs231n-22a38be6eaae.webp)
 
 具体的流程如下：
 
@@ -99,7 +99,7 @@ FSDP 中，每个权重 $W_i$ 由某一张 GPU 作为 owner 持有，这个 owne
 5. 反向之后所有 GPU 将各自算到的本地梯度$ ∂L/∂W_i$ 发会给 owner，并且删除掉本地梯度副本。
 6. Owner 汇总梯度并且进行该权重的梯度更新，由于 owner 也同时持有优化器状态，因此更新是就地完成的。
 
-![FSPD](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F1b21bebc52972a8bf229c7003013114a9d05caf9-2588x1366.png&w=3840&q=75)
+![FSPD](/assets/images/cs231n/cs231n-422ae9e5d9ed.webp)
 
 FSDP 的策略就是通过用完就删来节省显存，前向结束后就删掉$W_{i}$，反向阶段如果要计算该层的梯度，就必须再次获得$W_{i}$，以通信换显存。
 
@@ -114,7 +114,7 @@ FSDP 通过权重分片来将单卡显存压下去，但是代价是每一层在
 
 GPU 集群的互联是分层的，同一台机器 / 同一 pod 中互联更快，跨机器 / 跨机架更慢。HSDP 就是通过将 N 张 GPU 切分成 M 组 ×K 卡，在组内做 FSDP，组间做 DP。
 
-![HSDP](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F952ead78916face212103b88ccacb760e00e5399-2586x1254.png&w=3840&q=75)
+![HSDP](/assets/images/cs231n/cs231n-728c98dd6655.webp)
 
 这也是一个很套路的系统设计：通信量大的轴（FSDP）尽量绑定到硬件上最快的拓扑层级，通信量小的轴（DP）则跨越更大的拓扑范围。
 
@@ -122,7 +122,7 @@ GPU 集群的互联是分层的，同一台机器 / 同一 pod 中互联更快�
 
 即使已经使用了 FSDP/HSDP 将参数、梯度、优化器状态切分到多卡上，训练仍然可能会卡在激活占用的显存上。训练时需要参数，反向传播过程中需要更多显存的常常是中间激活，因为标准反向传播在计算某一层的梯度时，需要用到该层前向产生的激活。前向把$A_{i}$变成$A_{i+1}$，反向需要$(A_{i},G_{i+1})$来计算$G_{i}$。
 
-![Activation Checkpointing](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Faaec0add44830846ad5e935d98de62d0c20212b2-2542x1246.png&w=3840&q=75)
+![Activation Checkpointing](/assets/images/cs231n/cs231n-4a3c430d7044.webp)
 
 如果想要让反向传播一次性进行完毕，最朴素的做法是将所有层的激活都保存下来，于是激活相关的内存随着网络深度（层数 N）线性增长。因此反向传播过程中，要么使用当时存储下来的激活，要么通过前向传播将当时的激活计算回来。
 
@@ -134,11 +134,11 @@ GPU 集群的互联是分层的，同一台机器 / 同一 pod 中互联更快�
 
 此处主要是两套屏幕训练效率的指标体系。HFU 解释单纯将矩阵乘法运算做到多快，而 MFU 则用于解释端到端的训练循环将硬件峰值的占用比例。
 
-![HFU](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Ff9167a97908d39da7ff5ca2bcbfd645c1a54569d-2572x1366.png&w=3840&q=75)
+![HFU](/assets/images/cs231n/cs231n-915e6e9ac230.webp)
 
 HFU 的定义非常直接，以 H100 为例，Tensor Cores 的 16 bit 矩阵乘法的理论峰值是989.4 TFLOP/s，HFU 就是在问实际跑出来的矩阵乘法吞吐占理论峰值的多少比例。因此其局限性也在于其只关注矩阵乘法这一个算子族，不计入 activation checkpointing 带来的额外重计算，也不计入数据增强、优化器、预处理等对迭代时间的影响。
 
-![MFU](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fdb437eb7226e97970cf51dee5b10bda015a8c02d-2614x1360.png&w=3840&q=75)
+![MFU](/assets/images/cs231n/cs231n-876082a70ce6.webp)
 
 MFU 是为了修正 HFU 中的只看单算子，不看全流程的缺陷，关注的是 GPU 的理论峰值 FLOPs 中，有多少比例被用于有用的模型计算，并且直接把端到端迭代时间纳入分母，使其成为分布式训练调参时更可信的总目标。其大致的计算流程如下：
 
@@ -158,33 +158,33 @@ Transformer 的计算对象是一段长度为 S 的序列，当想要训练 / �
 - MLP 与 QKV projection：比较容易，但是也需要像 DP 一样进行梯度同步。MLP 有权重矩阵，但它对不同 token 的计算是独立的，因此把 token 分到不同的 GPU 之后，前向计算天然并行，代价在于每张 GPU 需要保留一份相同的权重副本，反向时再像 DP 那样进行梯度同步。QKV projection 也是一样，其是线性层，对 token 独立，因此也可以按照序列并行以及进行参数梯度同步。
 - Attention：最难并行的部分，因为 attention 的每个 query token 需要看见全序列的 key/value，因此把序列分到不同 GPU 之后，如果不做额外的设计，就会立刻遇到信息不全的问题，单卡仅拿到局部 token 的 K/V，无法计算出全局注意力。
 
-![Context Parallelism](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F35e55a6bf40166122f4a09b4f74d72d7c422c077-2458x1196.png&w=3840&q=75)
+![Context Parallelism](/assets/images/cs231n/cs231n-1d7946291420.webp)
 
 针对这个问题，可以有两个解决方案：
 
 - Ring Attention：将 attention 相关的计算切成 block 并且分发到各个 GPU，然后在实现上用一种环形的数据流来完成所需的信息交换。即每张 GPU 固定负责一段 query block，然后在一个循环中不断拿到别的 GPU 的 key/value block，每次就计算这一段 Q 对当前这段 K/V 的部分贡献，最终将所有 block 的贡献积累起来得到等价于全序列 attention 的结果，这样的实现较为复杂，但是可以扩展到非常长的序列。
 
-![Ring Attention](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F4b9124d77c87266b4f704a1847d6796039135a33-2580x1314.png&w=3840&q=75)
+![Ring Attention](/assets/images/cs231n/cs231n-387f3c2d7fb7.webp)
 
 - Ulysses：不在 GPU 间分布整个 attention 矩阵，而是利用多头注意力的结构，直接沿着 head 维度切分，让不同 GPU 负责不同的 heads，这样实现会简单很多，但是最大的并行度仅仅局限于 head 数量
 
-![博客配图](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F1bf870eaa12cc08ddbe209db7ab61163e090a53c-2600x1294.png&w=3840&q=75)
+![博客配图](/assets/images/cs231n/cs231n-f406b8d3b07f.webp)
 
 #### Pipeline Parallelism
 
 将模型的不同层物理地放置在不同 GPU 上，在 GPU 边界复制层间激活。
 
-![Pipeline Parallelism](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fb2558c3558fce0528873df95f1b3eab319dcc9b7-2552x1284.png&w=3840&q=75)但是朴素的实现会导致 GPU 出现大量空闲等待时间，例如将一个 L 层网络拆分成 4 段放到 4 张卡上，那么一次前向并不是每张卡都能同时开始计算，第二段必须等待第一段产出的激活，第三段必须等待第二段的激活；反向同理也有依赖链。这会导致 MFU 的上限可以低到$\frac{1}{N}$。
+![Pipeline Parallelism](/assets/images/cs231n/cs231n-dd7a83e82b00.webp)但是朴素的实现会导致 GPU 出现大量空闲等待时间，例如将一个 L 层网络拆分成 4 段放到 4 张卡上，那么一次前向并不是每张卡都能同时开始计算，第二段必须等待第一段产出的激活，第三段必须等待第二段的激活；反向同理也有依赖链。这会导致 MFU 的上限可以低到$\frac{1}{N}$。
 
 而解决方案就是将一个 batch 切分成多个小批次同时在流水线中推进，把一个大 batch 切分成多个 microbatch，让不同 microbatch 处在流水线的不同 stage 上，从而将原来的那些等待永别的 microbatch 的计算填满。
 
-![Pipeline Parallelism 流水线](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fd8be0429ecebd05325a0102095ed2edd6a65f4e8-2594x1270.png&w=3840&q=75)
+![Pipeline Parallelism 流水线](/assets/images/cs231n/cs231n-58b6b19a95b6.webp)
 
 #### 向量并行
 
 当希望在同一个样本/同一个序列上也能够把计算与显存分摊到多卡时，最直接的做法是沿着 Dim 去切分线性层的权重矩阵，让一次大的矩阵乘法变成多张 GPU 的 block matrix multiply。
 
-![Tensor Parallelism](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F5971836bea863a917161110f5c51e4745c019251-2466x1178.png&w=3840&q=75)
+![Tensor Parallelism](/assets/images/cs231n/cs231n-c7d3f4824598.webp)
 
 例如有一个经典的线性层$Y = XW, X \in \mathbb{R}^{N\times D}、 W \in \mathbb{R}^{D \times D}、 Y \in \mathbb{R}^{R\times D}$，在 4-way TP 下将 W 切分为$[1 \times 4]$的列块$W_{1},W_{2},W_{3},W_{4}$，于是第 i 张 GPU 只需要计算自己的那一块$Y_{i}=XW_{i}$，输出的 Y 自然也被分割为了$Y_{1},Y_{2},Y_{3},Y_{4}$。
 

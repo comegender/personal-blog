@@ -20,7 +20,7 @@ CS231n 学习笔记第 14 章，整理 3D 几何表示、3D 视觉任务与代�
 
 3D 几何表示是 3D 视觉的基础，与 2D 图像仅由规则的像素矩阵构成不同，3D 对象的表示方式非常多样。主要分为显式表示和隐式表示。
 
-![3D集合表示](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F52f320022f6ccbce2d22ffc607ecadbfaa26f5fd-2336x994.png&w=3840&q=75)
+![3D集合表示](/assets/images/cs231n/cs231n-93377b587b1e.webp)
 
 具体的表示主要有以下考量：
 
@@ -56,7 +56,7 @@ $P_{i}=(x_{i},y_{i},z_{i};a_{i})$
 
 - 多视角重建 / SLAM 融合：把不同视角下的点云通过位姿估计对齐，再融合成更完整的场景点云；这类点云往往包含更复杂的噪声模式（漂移、重复、错配点）。
 
-![点云](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fed63e7d80f80ec8698c67d2412bb582f4a177c31-2424x1408.png&w=3840&q=75)
+![点云](/assets/images/cs231n/cs231n-32df88894ac3.webp)
 
 点云主要具有以下关键性质：
 
@@ -82,7 +82,7 @@ $P_{i}=(x_{i},y_{i},z_{i};a_{i})$
 
 尽管点云是 3D 传感器获取数据的直接形式，但其非结构化特性带来了诸多显著局限：由于缺乏面片定义与显式的顶点连接关系，直接渲染点云往往会导致视觉上的 “孔洞” 与锯齿效应，工程上常通过 Splatting 或 Surfel 技术将离散点近似为微小平面元以模拟连续表面，但这本质上属于后处理假设而非数据本身提供的几何连续性；同时，点云在拓扑与语义表达上极为匮乏，无法直接编码表面的边界、封闭性或连通关系，导致体积计算、连通分量分析以及内外测试等几何属性定义模糊，通常需要借助泊松重建或隐式场拟合等高成本手段将问题转化为几何推断过程；此外，点云对采集过程中的测距误差、多路径反射等噪声及离群点高度敏感，这些偏差会显著干扰法向量与曲率等局部几何特征的鲁棒估计，进而误导下游学习任务；最后，点云还面临着分辨率与计算效率的内生矛盾，单纯增加点密度不仅会呈几何级数增加存储与近邻搜索的算力负担，且受限于非均匀采样与噪声干扰，高分辨率往往仅意味着 “高冗余度与高不稳定性”，并不等同于更高质量的表面表征。
 
-![点云表示的优势与劣势](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fbd51db736969c0ec37226a34f4f3ac5bf17f6b6b-2440x1328.png&w=3840&q=75)
+![点云表示的优势与劣势](/assets/images/cs231n/cs231n-ae1e3029d9a6.webp)
 
 **Polygonal Mesh** 
 
@@ -98,15 +98,15 @@ $\mathcal{M}=(V,F),V\in \mathbb{R}^{N×3}, F \in \{1,\dots,N\}^{M×3}.$
 
 + 上采样：细分的典型做法是将每个三角形拆得更小（例如每条边取中点，将一个三角形分成 4 个），然后用插值 / 平滑规则更新顶点的位置，使得新网格在视觉上更加接近光滑曲面。上采样不仅是加面数，其通常还会隐藏一个低通平滑，因此会让表面更圆润，更连续。
 
-![网格上采样](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Ff0a37c8468e0f676314e8bfde7a92ae943a4f601-2056x1244.png&w=3840&q=75)
+![网格上采样](/assets/images/cs231n/cs231n-0220e2876dc6.webp)
 
 - 下采样：简化的目标不是随便删除三角形，而是让删掉很多面之后的形状仍然保持原来的，实践中经典的策略包括 edge collapse（将一条边的端点合并为一个点，从而消除若干三角形），或者用某种误差度量来决定先删除哪条边最不影响形状。可以将其简化为一个优化问题：在面数下降的情况下，最小化形状偏差与外观偏差。
 
-![网格下采样](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Ff4de6489cf13c498a0a040b12a3c1944be9517dc-2098x1250.png&w=3840&q=75)
+![网格下采样](/assets/images/cs231n/cs231n-373c492aab7d.webp)
 
 - 网格正则化：正则化的目的是改善三角形的分布，例如需要避免极“瘦长”的三角形（这会让数值不稳定、法向噪声大、仿真/学习容易出问题），让三角形的大小更加均匀，或者让高曲率区域更密、平坦区域更稀。通常是通过局部重连、顶点平滑、重网格化等手段，使网格更加适合渲染和计算。
 
-![网格正则化](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Ff6f0ce261d0786441bb288f55a9c3ef31c694f70-2004x1248.png&w=3840&q=75)
+![网格正则化](/assets/images/cs231n/cs231n-87f40a4312a6.webp)
 
 Mesh 的优势来自连通性，但是代价必须是其必须维护拓扑一致性与几何合法性，否则就会出现一条边被多个面共享、局部邻域不像是一个盘，导致算法失效的非流形问题，与三角片相互穿插、使得内外的定义混淆的自交问题，以及不封闭问题。
 
@@ -130,7 +130,7 @@ $\mathbf{x}(u,v)=f(u,v)=(x(u,v),y(u,v),z(u,v))$
 
 $f(u,v)$，曲面中的很多几何量都可以通过微分得到，例如切向量、法向量、面积元素等等。
 
-![参数表示](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F1e8474d8250b592336f43ce152014d39799e04d8-2404x1338.png&w=3840&q=75)
+![参数表示](/assets/images/cs231n/cs231n-99e511b19cf4.webp)
 
 只要f足够光滑（至少一阶可微），就能够在每个参数点计算两条切向量：
 
@@ -154,17 +154,17 @@ $\mathbf{n}(u,v)=\mathbf{t}_{u} \times \mathbf{t}_{v}$
 
   $(u,v)$像是在棋盘上平滑地插值出一张曲面，因此天然光滑、也方便做局部编辑（改动某些控制点会在空间里产生可预测的形变）。
 
-  ![Bézier 曲面](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Ff1a621fc43b9ad0814a43655b6a242fc18ebb6c4-1996x1196.png&w=3840&q=75)
+  ![Bézier 曲面](/assets/images/cs231n/cs231n-30ffd7583bb9.webp)
 
 - Bézier 的一个弱点是控制点影响范围偏全局，而 B-spline / NURBS 通过分段基函数与结点向量（knot vector）增强了局部控制能力；NURBS 进一步用 “有理形式” 把圆、椭圆等二次曲线精确表示出来，所以它是 CAD 系统里非常主流的曲面表示。
 
 - 细分曲面从一个粗的控制网格出发，反复执行细分规则（例如 Loop、Catmull–Clark 等），得到越来越密的网格；在迭代极限下，这个过程对应一张连续曲面。它将网格的可编辑性与曲面的光滑性结合在一起，使得依然可以像编辑网格那样动控制顶点，但最终得到的是一张更光顺的曲面，而不是满是折线感的多面体。
 
-![细分曲线/面](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F48f408708d0778e742d7d982183d813095cf4e76-2208x1374.png&w=3840&q=75)
+![细分曲线/面](/assets/images/cs231n/cs231n-64b947977fdb.webp)
 
 - 以上几种都是 3D 图像的显式表示，这些方法都直接定义了物体表面的几何元素，其优势在于易于获取和采样，但是对拓扑结构和内部状态的描述能力较弱，例如难以直接回答某点是在内还是在外：
 
-![显式表示的难点在于难以区分内外](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F57227ae9f2e31f7c67d9900f72120592a5852116-2456x1420.png&w=3840&q=75)
+![显式表示的难点在于难以区分内外](/assets/images/cs231n/cs231n-c778d2a66fc6.webp)
 
 #### 隐式表示
 
@@ -189,7 +189,7 @@ CSG 的核心是如果有两个实体A和B，其各自对应的隐式函数为$f
 
 一个常见且直观的构造是基于符号场的 min/max：并集$f_{A\cup B}(\mathbf{x}) = \min(f_A(\mathbf{x}),\,f_B(\mathbf{x}))$，交集$f_{A\cap B}(\mathbf{x}) = \max(f_A(\mathbf{x}),\,f_B(\mathbf{x}))$，以及差集（将B从A中挖掉）：$f_{A\setminus B}(\mathbf{x}) = \max(f_A(\mathbf{x}),\,-f_B(\mathbf{x}))$。在隐式表示中，布尔运算就只是一行公式，而在 Mesh 中做布尔运算则往往需要处理复杂的面片相交与拓扑修补。
 
-![CSG](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fa8eb140db82c98a221f7d9d52a61d0f2f2dfbc53-2456x1364.png&w=3840&q=75)
+![CSG](/assets/images/cs231n/cs231n-22be9c1537c1.webp)
 
 **距离函数**
 
@@ -199,7 +199,7 @@ $f(\mathbf{x})= \begin{cases} -\mathrm{dist}(\mathbf{x},\partial\Omega), & \math
 
 $f(\mathbf{x})$不再只是一个 “任意的零集合函数”，而是一个有度量意义的场，数值大小直接表明离表面有多远，符号表明在内还是在外。
 
-![距离函数](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F87e8981f2693c09c99009bad2cd1093133a5ee42-2156x1400.png&w=3840&q=75)
+![距离函数](/assets/images/cs231n/cs231n-ae38f8ddf594.webp)
 
 **Level Set Methods**
 
@@ -211,7 +211,7 @@ $\frac{\partial f}{\partial t} + \mathbf{v}\cdot \nabla f = 0$
 
 其中$\mathbf{v}$是某种速度场（可以依赖曲率、外力或数据项）。当两个部分靠近并 “融合” 时，零水平集会自然地合并；当形状被切割时，零水平集也会自然分裂。
 
-![水平集](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F3d20fed48e4eb19ef79ed92d58993472add7f031-2456x1276.png&w=3840&q=75)
+![水平集](/assets/images/cs231n/cs231n-7c3679a09cc4.webp)
 
 想象一张 2D 地形图，地图上的每一条“等高线”就是一个 2D 水平集。在 3D 视觉中，将这一概念升维，物体表面就是 3D 空间中某个物理量（如距离、密度）相等的那些点组成的面。
 
@@ -224,13 +224,13 @@ $\frac{\partial f}{\partial t} + \mathbf{v}\cdot \nabla f = 0$
 
 在深度学习中，体素数据通常会被打包成张量：$\mathbf{S}\in\mathbb{R}^{R\times R\times R\times C}$其中C是通道数。
 
-![体素](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F052d049f5fab9cfee678e6e8ef749750b95b2a00-2368x1158.png&w=3840&q=75)
+![体素](/assets/images/cs231n/cs231n-751e4e725946.webp)
 
 体素完美契合了卷积神经网络的平移不变性和局部性，但是其存储和计算需求的时间和空间复杂度都来到了$O(N^3)$，并且在一个$N^3$的实心网格中，占据物体表面的体素数量仅仅约为$O(N^2)$，绝大多数体素是空的，即其具有空间稀疏性。
 
 至此，3D 几何表示的方法就主要有以上几类：
 
-![3D形状表示方法](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Ff4797ef7013272b4f4e984a45ff61e0cc18480c7-2370x1370.png&w=3840&q=75)
+![3D形状表示方法](/assets/images/cs231n/cs231n-1422263c78ae.webp)
 
 ### 3D视觉任务
 
@@ -241,7 +241,7 @@ $\frac{\partial f}{\partial t} + \mathbf{v}\cdot \nabla f = 0$
 - 判别式任务主要是从 3D 表示中读出语义，输入是某种 3D 表示$\mathcal{G}$（点云 / 网格 / 体素 / 多视角图像），输出是理解层面的变量。这类任务主要包括分类、检索 / 度量学习、3D 语义分割、姿态对齐、场景理解等。
 - 生成式任务主要是往 3D 空间中写入几何。输入通常是某种条件（类别、文本、图像、部分观测），输出是一个 3D 对象或场景。这类任务主要包括无条件生成、条件生成、补全 / 重建以及新视角合成。
 
-![3D视觉任务](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F84fa32aecf79f7feee73e35d750b75b50498b5a1-1880x986.png&w=3840&q=75)
+![3D视觉任务](/assets/images/cs231n/cs231n-65b2050ea82f.webp)
 
 ### 3D深度学习方法
 
@@ -269,7 +269,7 @@ $\mathbf{z}=\frac{1}{K}\sum^{K}_{k=1}\mathbf{h}_{k}$
 
 最后接上输出头，完成对应的分类或检索任务。
 
-![Multi-View CNN](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fe2b502d061232fdd959611379f13c1769feea7d0-2280x834.png&w=3840&q=75)
+![Multi-View CNN](/assets/images/cs231n/cs231n-0370560c1be7.webp)
 
 这种方式直接复用了 ImageNet 预训练，使得 2D CNN 的特征迁移非常成熟，而 3D 数据集往往较小，MVCNN 可以使用 2D 的预训练初始化，降低了 3D 学习的样本复杂度。但是仍然存在几何信息丢失、依赖于视角采样、以及难以端到端对齐真实数据分布的问题。
 
@@ -277,21 +277,21 @@ $\mathbf{z}=\frac{1}{K}\sum^{K}_{k=1}\mathbf{h}_{k}$
 
 将 GAN 架构迁移至 3D 体素，借助 3D 卷积与反卷积构建生成判别网络，从真实形状分布中学习合理 3D 体素结构。
 
-![3D-GANs](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F48bfb03aa96a06b52beead3e962b8b53b565a70b-2364x1362.png&w=3840&q=75)
+![3D-GANs](/assets/images/cs231n/cs231n-f5483a1686d8.webp)
 
 #### Visual Object Networks（VON）
 
 把生成拆解为形状、纹理、视角三个潜变量，将 3D 结果渲染投影为 2D 图像做判别约束，间接学习合规 3D 几何与外观。
 
-![VON](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F9e9f8b2b8fc638d696f23b26bd3b1abbe5cc9fd9-2590x1086.png&w=3840&q=75)
+![VON](/assets/images/cs231n/cs231n-5b7e36c9493d.webp)
 
 #### Octave Tree Representations
 
 八叉树递归划分 3D 空间，仅在物体表面附近细分，大幅降低空空间存储与计算；天然具备多尺度特性，适配编解码网络，难点是稀疏结构下的卷积邻域定义。
 
-![Octave Tree Representations](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F99e45ff4a1c060dbf4968967ea477ca14c41c365-1888x984.png&w=3840&q=75)
+![Octave Tree Representations](/assets/images/cs231n/cs231n-635b7de65948.webp)
 
-![Octree](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F9f10eff6373a66043be65fa74abb6137d92781ec-2428x1270.png&w=3840&q=75)
+![Octree](/assets/images/cs231n/cs231n-0e71ac1460eb.webp)
 
 #### PointNet
 

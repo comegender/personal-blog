@@ -20,14 +20,14 @@ CS231n 学习笔记第 9 章，整理语义分割、目标检测与 CNN 可视�
 主要的特征是像素级分类（不输出边界框，而是对每个像素进行密集预测）与不区分实例（如果图像中有多个同类型实例，则将其标记为同一类型，不区分具体实例）。
 #### 滑动窗口
 在深度学习应用于分割的早期，直观的思路是将分割视为对每个像素的独立分类问题。为了对像素 $(x,y)$ 进行分类，取以该像素为中心的一个固定大小的 Patch（例如 crop 出一块区域），将其输入到分类网络（CNN）中，以预测中心像素的类别。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F944e54008d6aeca207fdcd3a6fb0d3230947292b-2332x1226.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-8cf7d3873bf6.webp)
 但是这种方法需要对图像中的每一个像素都执行一次完整的 CNN 前向传播，图像的像素数量往往较多，且相邻的 Patch 之间存在大量重叠区域，导致特征提取计算冗余，计算成本过高，并不具备工程上的可行性。
 
 #### 全卷积网络
 为解决滑动窗口的效率问题，提出全卷积网络的设计思想。传统的分类网络（如 AlexNet/VGG）在末端通常是若干全连接层，其要求输入是固定长度的向量，因此也破坏了空间结构，而全卷积网络的思想就是，全连接层可以视作一种特殊的卷积层，假设在进入 FC 之前，有一个形状为 $C \times H \times W$ 的特征张量，将其展平后接一个 FC 得到 K 维输出，那么这个 FC 的权重矩阵形状等价于 $K\times(C \cdot H \cdot W)$，现在反过来理解：相当于用 K 个卷积核，每个卷积核空间尺寸恰好是 $H\times W$，通道数是 C，在该特征图上做一次卷积，得到 $K \times 1 \times 1$ 的输出，即全连接层等价于卷积核覆盖整个输入的卷积，但是在将 FC 替换为卷积之后，网络就不再要求固定输入尺寸，输入特征图如果更大，那么卷积就会在不同的空间位置中产生输出，从而给出一个空间网格上的类别得分图。
 
 但是这样也会存在一个问题：当分类网络卷积化之后，得到一个空间尺寸很小的得分图，例如输入可能是 $H \times W$，但是输出可能只有 $\frac{H}{32}\times \frac{W}{32}$，虽然实现了预测，但是预测的网络很长粗糙，每个输出位置对应输入图像中的一个较大的感受野区域，输出更像是一个比较粗糙的块装分割，因为分类网络体系为了获得大的感受野和语义网络抽象，会反复 stride/pooling，从而将空间尺寸压下去。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fcf73649d6b64ceb0516015bf73250d26c4e80876-2598x1232.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-6a27004e9233.webp)
 #### 上采样
 **非参数上采样**
 
@@ -35,16 +35,16 @@ CS231n 学习笔记第 9 章，整理语义分割、目标检测与 CNN 可视�
 
 + Nearest Neighbor：每个输入元素放到一个更大的块中。
 + “Bed of Nails”：把原来的值放到更加稀疏的位置，其余位置填 0。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F3f3190f5dbd999462b0fc1f046091ff291ea7bfb-2398x940.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-098486f9ac11.webp)
 + Max Unpooling：不仅取最大值，还记住最大值来自什么地方，即用 pooling 时记录的位置，把值放回去，其余补 0。这样 Max Unpooling 利用非语义的空间线索来恢复细节，比简单的 Nearest Neighbor 更能够保留边缘结构。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F16e3f7fa22a5b9cbafd5de1c94e243d8cb2775ee-2398x1234.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-83ebaab7704b.webp)
 
 **可学习上采样**
 
 可学习上采样主要采用的是转置卷积。在标准卷积中是输入区域与卷积核做点积得到一个标量输出，而在转置卷积中，是输入的一个标量与卷积核（权重矩阵）相乘，将结果投射到输出的较大区域上。
 
 其中转置卷积的 stride 定义了输出特征图放大的倍数，例如 Stride=2 的转置卷积会将空间分辨率放大 2 倍。当多个输入标量的投射区域在输出图上发生重叠，重叠部分的数值进行累加。由于其权重是可训练的，网路可以自适应地学习最佳的上采样方式，而非使用固定的插值算法。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F87d7b574f5335e3af3e6c1f5b4e17e938ea5a2dd-2378x1048.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-dfe6689c2df2.webp)
 
 #### U-Net
 即使使用了转置卷积，如果仅依靠 Decoder 从高度压缩的 bottleneck 特征中恢复细节，效果仍然有限，因为下采样的过程中丢失的高频信息是不可逆的。
@@ -61,9 +61,9 @@ U-Net 提出了一种解决方案来提升分割精度：
 检测的监督信号通常是对一张图，给出若干个目标实例，每个实例包含一个类别 c 和一个边界框 b。边界框常见参数化形式是 $(x,y,w,h)$ 或者 $(x_{1},y_{1},x_{2},y_{2})$。与分类 / 语义分割在数学形态上不同的是，分类输出是固定维度的向量，语义分割输出的是固定尺寸的像素网络，检测输出是一个集合，集合大小随着图像内容的变化而变化。这意味着模型在训练和推理时需要解决两个额外问题，一是如何让网络在固定的计算图中表达数量可变的结果，二是如何将预测与标注建立对应关系。
 #### 从单目标检测到多目标检测
 假设图中只有一个目标，任务就偏向于“分类+回归”：网络输出一个类别分数向量外加四个回归值表示识别框的位置，这个设定下的监督对其非常直接，因为输出的框天然对应唯一的框，损失也可以简单地拆分称为分类损失与边界框回归损失。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F14b1ff7fb58efb60763ba47a85de363ecd866ee9-2546x1272.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-c6b079f3d9ad.webp)
 但是一旦进入多目标检测，由于图里的目标数量不定、类别混杂、目标尺度差异巨大，相互遮挡与重叠普遍存在，且必须输出很多候选框，再决定哪些是有效目标、哪些是背景、以及同一目标的重复预测如何合并。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F2d388343d836f63796dfab076084d07f8a33e7db-2396x1140.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-01631fcc8e2f.webp)
 朴素方法也是通过简单的滑动窗口来进行目标检测，通过训练一个 CNN，输入图像的一个 Patch，输出是背景还是某种物体，而后在原图上以不同的大小和长宽比进行密集滑动，对每个裁剪区域运行 CNN。这样的计算复杂度是灾难性的，需要运行成千上万次 CNN 前向传播，且绝大多数窗口都是背景，效率低下。
 
 为了解决滑动窗口的低效，引入了 Region Proposals，利用图像处理中的非学习方法（基于纹理、颜色、强度等低级特征），在图像中快速提取出约 2000 个可能包含物体的候选框。这样能够将搜索空间从数百万个窗口降低到几千个。
@@ -78,7 +78,7 @@ U-Net 提出了一种解决方案来提升分割精度：
 
 **Fast R-CNN**
 为了解决 Slow R-CNN 重复计算的问题，Fast R-CNN 提出特征共享机制，先对整张图进行一次卷积计算得到高分辨率特征图，然后再去裁剪 RoI 对应的卷积特征，而不是对每个 RoI 重复进行卷积。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F4ec5ae7726740d6ada58285f7ca7fbd208f84bbc-2504x1242.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-98a24706189d.webp)
 输入图像先经过 backbone 得到一张较低分辨率但是语义更强的特征图，与此同时，仍然从外部的 proposal method 得到 RoIs，然后在特征图上对每个 RoI 做裁剪和缩放特征，将每个 RoI 映射为一个固定大小的 RoI 特征张量，Fast R-CNN 的输出头一支输出 Object category，另一支输出 Box offset，从特征提取与分类器/回归器分离转向在一个网络中多任务联合学习，同一份 RoI 特征同时服务于分类与框回归，训练过程更加端到端，且分类分支与回归分支共享特征，可以让回归更加稳定、分类更一致，由于 backbone 只进行一次，速度更快。
 
 但是由于仍然保留了外部的 proposal method，导致系统速度虽然比 Slow R-CNN 快很多，但是还是被 proposal 生成所限制，成为速度瓶颈。
@@ -86,7 +86,7 @@ U-Net 提出了一种解决方案来提升分割精度：
 **Faster R-CNN**
 
 为了移除 Selective Search 这个最后的瓶颈，提出了 RPN（Region Proposal Network），将外部的 proposal method 替换为一个可学习、可端到端训练、速度更快的模块。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F8953ce1c85c842d571ffc532f69b526f5e087e36-2514x1146.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-f59315aa44b8.webp)
 在特征图的每个空间位置，“想象”放置一个固定大小的 anchor box，这个 anchor 的意义是将连续的框回归问题参数化为“围绕某个参考框”的相对变换，不需要在无限多框里盲猜，而是在每个位置上，从若干个参考框出发预测其是否可能包含目标以及如何微调到更贴近真实框。
 
 RPN 主要有两类输出：
@@ -100,7 +100,7 @@ RPN 主要有两类输出：
 
 R-CNN 都是两个阶段，RPN 产生稀疏 proposals，然后 RoI head 做分类回归。而单阶段目标检测的切入点是，本来就在 backbone 输出的特征图上做卷积，那也能在特征图上的每个空间位置上预测这里有没有目标、是什么类别、边界框怎么回归，从而不需要显式的 proposal 集合，也不需要 RoI Pool/Align 的裁剪与对齐过程。
 
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F3be15243dedcfbded715c517d0f37b9d260f15cb-2540x1230.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-c388a901d139.webp)
 以 YOLO v1 为例，首先将输入图像划分为 $S\times S$ 的网格，如果一个物体的中心点落入某个网格，该网格就负责检测该物体。每个网格预测 B 个边界框和 C 个类别概率，每个边界框包含 5 个预测值：$x,y,w,h$ 和 Confidence（置信度）。输出的张量的维度为 
 $$S\times S\times(B\times 5+C)$$
 其中置信度是一个显式定义的数学量，反映了模型对 “该框内含有物体” 的信心以及预测框的准确度:
@@ -110,16 +110,20 @@ $$\text{Confidence}=P(\text{Object})\times \text{IoU}^{\text{truth}}_{\text{pred
 $$P(\text{Class}_{i}|\text{Object})$$
 即假设网格内存在物体，其是第 i 类的概率是多少。
 为了衡量特定位置存在特定类别物体的可能性，需要计算置信度与条件类别概率的联合概率：
-$$\begin{aligned}
+
+$$
+\begin{aligned}
 \text{Score}_{i} &= \underbrace{P(\text{Class}_{i}|\text{Object})}_{\text{条件概率}} \times \underbrace{(P(\text{Object}) \times \text{IoU})}_{\text{边界框置信度}} \\
 &= P(\text{Class}_{i}) \times \text{IoU}
-\end{aligned}$$
+\end{aligned}
+$$
+
 得到上述得分后，会面临冗余检测问题。对于一个图像中的一个目标，由于 CNN 的空间平移特性，目标中心附近的多个网格单元可能都会被激活，并且都预测了针对该目标的边界框，而要做的是对于同一个物体，只保留一个最佳的预测框，抑制其他重叠的冗余框。YOLO 使用非极大值抑制 (Non-Maximum Suppression, NMS) 算法，对于类别 C，要处理的所有预测框的集合 $\mathcal{B}=\{b_1,b_2,\dots,b_n\}$，对应的置信度得分为 $\mathcal{S}=\{s_1,s_2,\dots,s_n\}$。首先移除所有得分低于设定阈值的框，这可以大幅减少后续计算量，去除明显的背景噪声，然后进入迭代循环，直至 $\mathcal{B}$ 为空:
 
 + 在 $\mathcal{B}$ 中找到得分最高的框 M，移出 $\mathcal{B}$，放入到最终检测结果集合 $\mathcal{D}$ 中。
 + 遍历集合 $\mathcal{B}$ 中所有剩余的框 $b_j$，计算 M 与 $B_j$ 的交并比，如果交并比大于 NMS 阈值，则认为 $b_j$ 与 M 检测的是同一个物体，将 $b_j$ 从集合 $\mathcal{B}$ 中永久删除，否则加入到最终结果集合 $\mathcal{D}$，重复直到处理完所有框。
 
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F04f09110a818bff95cb1a3ef25439a6bd75df0ff-2614x1234.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-1d5d079d42d1.webp)
 
 **Object Detection with Transformers:DETR**
 
@@ -149,10 +153,10 @@ Decoder 输出的 N 个解码向量分别输入到两个独立的前馈网络（
 
 Object Query 可以理解为一个隐式的、可学习的位置先验，经过训练后，每个 Query 会专注于图像的特定区域或特定的物体大小 / 形状。
 
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F3bae7f9e4d1ca5fc94104853995998c5358678b1-2512x1232.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-a2ea809bfbbe.webp)
 #### Instance Segmentation
 Instance Segmentation 的任务就是区分实例，且需要像素级边界，每个实例一张 mask。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F03d6a65673765bde3761b519a338b54091131ebd-2572x1288.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-648324129347.webp)
 Mask R-CNN 就是在 Faster R-CNN 的基础上在 RoI head 上再加上第三条 mask 分支，输出一个固定分辨率的二值 mask（或类别条件 mask），输出按照 RoI 对齐，并不是对整张图输出一张大 mask 图，而是对每个候选的实例输出一张小的 mask，然后再映射回原图的对应的框区域。
 
 其中最重要的技术就是 RoI Align，因为实例分割对空间对齐极其敏感。传统的 Fast/Faster R-CNN 中，RoI Pooling 用于将不同尺寸的特征图区域下采样为固定尺寸，涉及两次量化，分别是将浮点数的 RoI 坐标映射到特征图的整数坐标；将特征图区域划分为网格时，网格边界的取整。这种取整导致了空间不对齐，对于分割任务这种偏差会导致生成的 Mask 与原图物体在位置上无法重合。
@@ -162,11 +166,11 @@ $(x,y)$处的特征值时，不进行四舍五入，而是找到坐标周围最�
 
 ### 可视化
 卷积核的滤波器就是可学习参数，对于第一层卷积，滤波器的输入通道就是图像的 RGB 三通道，因此滤波器权重与像素空间有直接对应关系，可以将一个第一层 filter 写成 $W \in \mathbb{R}^{k\times k \times 3}$，对局部的 $k \times k$ 的 RGB patch 做加权求和，输出一个响应值，由于输入就是颜色像素，可以将 W 可视化为一张小彩色图片，就能够直观判断这个 filter 在检测什么。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F964e51041e2792b5ff47733dc33255ca36d799ec-2458x1228.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-2ee5041e03ef.webp)
 但是随着层数的深入，滤波器的输入通道不再是 RGB，而是上一层产生的特征通道，深层滤波器的每个通道都对应一种抽象特征的激活，而不是人类可以直接解释的颜色像素，无法使用人类视觉直觉解释。
 #### Saliency maps
 第一层卷积的可视化是从看参数长什么样出发，而 Saliency maps 则从对于某个具体的输出，输入图像中的哪些像素或区域对此输出贡献最大出发。
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F1757d9f07f141b60de8c76ab3865d377fabba0cb-2094x1234.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-375abf7c1936.webp)
 网络是一个函数 $s_c(x)$，输入图像是 x，输出是某个类别 c 的得分，如果想要直到输入中哪个部分最影响这个得分，最直接的局部近似就是一阶泰勒展开：$$s_c(x+\Delta x) \approx s_c(x)+\nabla_x s_c(x)^T \Delta x$$此处的 $\nabla_x s_c(x)$ 即为当轻微改变这个像素时，得分会如何变化的敏感度，于是梯度的绝对值大，意味着该像素对该类别得分影响更强。
 具体来说 saliency map 会先通过前向计算得到类别得分 $s_c(x)$，而后对输入像素求梯度$$g=\frac{\partial s_c}{\partial x}$$其中 g 的形状与输入图像一样 $(H \times W \times 3)$。最后再对三通道梯度合并为一个单通道热度图（通常是对通道取最大值或取 $L_2$ 范数）:$$M(i, j) = \max_{k \in \{R, G, B\}} |g_{i,j,k}|$$或$$M(i, j) = \sqrt{\sum_{k} g_{i,j,k}^{2}}$$最后再将 M 归一化，并且叠加到原图上显示。
 #### CAM & Grad-CAM
@@ -188,6 +192,6 @@ CAM 的本质就是特权图的加权线性组合，$w^c_k$ 代表了第 k 个�
 Grad-CAM 首先需要计算梯度，进行一次前向传播得到类别 c 的得分 $y^c$，然后将 $y^c$ 对最后一层卷积层的特征图 $A^k$ 进行反向传播，计算梯度:$$\frac{\partial y^c}{\partial A^k_{i,j}}$$为了得到第 k 个特征图整体的重要性权重 $\alpha^c_k$，Grad-CAM 对梯度图进行全局平均池化:$$\alpha^c_k=\frac{1}{Z}\sum_{i}\sum_{j}\frac{\partial y^c}{\partial A^k_{i,j}}$$最后再进行加权组合与 ReLU，利用计算出的权重 $\alpha^c_k$ 对特征图 $A^k$ 就进行加权求和，并应用 ReLU 激活函数：$$L^c_{\text{Grad-CAM}}=\text{ReLU}(\sum_{k}\alpha_{k}^cA^k)$$加上 ReLU 的作用是我们只对分类有正向影响的特征感兴趣，ReLU 能够过滤掉负值，去除掉抑制类别 c 的得分的权重。
 
 #### Visualizing ViT features
-![img](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fda9b45dec19a312b3b5e7f4b390910b2154569cd-2572x1124.png&w=1920&q=75)
+![img](/assets/images/cs231n/cs231n-d55e0e5fb2d4.webp)
 Transformer 相比于复杂的梯度计算来猜测网络关注点哪里不同，天然具有更高的可解释性。
 由 Self-Attention 公式$A=\text{Softmax}(\frac{QK^T}{\sqrt{d}})$矩阵元素中的 A 直接给出了 Token i 对 Token j 的关注程度，可以通过直接提取并且可视化注意力图，而不需要任何额外的反向传播计算。

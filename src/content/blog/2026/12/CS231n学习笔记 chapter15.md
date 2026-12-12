@@ -20,7 +20,7 @@ CS231n 学习笔记第 15 章，整理视觉与语言任务，包括 CLIP、SAM 
 
 过去两三年的一个明显变化就是开始训练基础模型，先使用大规模、强多样性的预训练把通用表征/通用技能压缩进同一个模型中，再使用 fine-tuning/few-shot/zero-shot 等轻量适配将其迁移到下游任务上，与其为每个任务从零训练，不如将训练成本集中在一次大预训练上，然后让下游任务都去复用这份能力底座。
 
-![基座模型](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fc7af10600fd7a4eecbf95f69419906bf543baa98-2380x1074.png&w=3840&q=75)
+![基座模型](/assets/images/cs231n/cs231n-d76e9d778bc6.webp)
 
 一个基础模型的特征大体如下：
 
@@ -30,7 +30,7 @@ CS231n 学习笔记第 15 章，整理视觉与语言任务，包括 CLIP、SAM 
 
 目前基础模型可划分如下：
 
-![基础模型划分](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F619ae22f5c576bde44f19886ead168e9ed18d1f7-2624x800.png&w=3840&q=75)
+![基础模型划分](/assets/images/cs231n/cs231n-92fcf9218278.webp)
 
 而我们主要关注的是与视觉相关的。
 
@@ -50,17 +50,17 @@ $$
 
 然后把 $(z_i^1, z_i^2)$当作 positive pair，batch 里其他样本的视图当作 **negatives**，用 InfoNCE 这类对比目标去实现 “拉近 / 推远” 的几何约束。例如 batch 中含有猫狗等动物，那么两种猫的增强应该彼此更近，而与狗、猴子之类的表示保持距离。
 
-![SimCLR将相同的拉近，将不同的推远](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F9bb790103eab5feba81cd909a9d99aeeb24624f0-2332x940.png&w=3840&q=75)
+![SimCLR将相同的拉近，将不同的推远](/assets/images/cs231n/cs231n-2f2e05a24693.webp)
 
 如果这个空间真的学习到了语义，而不是学习某种脆弱的像素统计，那么当输入变成猫的素描或者狗的素描时，其仍然应该落到猫/狗各自的簇附近，从而让下游线性分类或最近邻检索变得容易。
 
 这种对比学习实际上是在对齐同一语义的不同视角，那么除了图像增强，文本也应该能够作为同一语义的另一种视角。例如如果能把短语 “a cute fluffy cat”的文本向量嵌到同一个空间里，并且它靠近猫图像的表示，那么就可以用文本去查询图像；如果能把 “my favorite dog is a golden retriever”嵌进去，并且它靠近金毛图像的表示、远离其他狗，那么语义检索/开放词表分类就自然出现了。
 
-![语言嵌入图像空间，也应该表现出相似的情况](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F477b0171bf9bf95c2307c6608ba95eeda325ee08-2496x936.png&w=3840&q=75)
+![语言嵌入图像空间，也应该表现出相似的情况](/assets/images/cs231n/cs231n-2dab0f016c18.webp)
 
 SimCLR 左右两边都是 image encoder，而图文对齐的版本只需要保留左侧 image encoder，将右侧换位 text encoder，然后在同一个 batch 内进行对比学习即可，这样就得到了 CLIP：
 
-![SimCLR → CLIP](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F4485a625c11e348eb3b6793aaea6d51fba0276f3-2386x1386.png&w=3840&q=75)
+![SimCLR → CLIP](/assets/images/cs231n/cs231n-f995d2960d19.webp)
 
 #### Zero-shot CLIP 分类
 
@@ -82,7 +82,7 @@ $\mathrm{logits} = \frac{1}{\tau} \cdot z_{test}^T \cdot W_{zs}$
 
 $p(y=i|I_{test}) = \frac{\exp(\langle z_{test}, w_i \rangle / \tau)}{\sum_{j=1}^K \exp(\langle z_{test}, w_j \rangle / \tau)}$
 
-![图像编码器与文本编码器输出结果进行相似度计算](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fc702960a28c4f5c0bfe6b4bdfe7d6caaf2373f05-1612x924.png&w=3840&q=75)
+![图像编码器与文本编码器输出结果进行相似度计算](/assets/images/cs231n/cs231n-0a28b2a40185.webp)
 
 零样本能够在下游任务中，模型不需要针对该任务的训练集进行任何微调，也不需要见过该任务特定的类别标签，就能够直接进行分类。传统监督学习模型在 ImageNet 上训练后，如果测试集变成了素描图或渲染图，性能会大幅下降，因为模型过拟合了特定的像素统计特征，而 CLIP 学习的是语义，因此其准确率能够与传统监督学习模型相当且在分布外的数据也能表现良好，通过自然语言作为监督信号，模型学习到了更本质的视觉概念。此外，由于 CLIP 对文本输入敏感，因此使用单一的提示词可能效果不好，使用 `"a photo of a {label}"` 比单独使用 `{label}` 准确率提升显著。如果同时使用多个模板（如 `"a photo of a big {label}"`, `"a drawing of a {label}"`）并对生成的文本向量取平均，还能进一步提升分类性能。这是在不改变模型权重的情况下，仅通过调整输入来提升效果的早期形式。
 
@@ -90,7 +90,7 @@ $p(y=i|I_{test}) = \frac{\exp(\langle z_{test}, w_i \rangle / \tau)}{\sum_{j=1}^
 
 CLIP 的本质上是判别式的对齐，给定一批图像和文本，学会把正确匹配的相似度拉高，而 CoCa 的关键改动是保留 CLIP 的图文对比损失，再引入一条生成式路径，引入一个 decoder，将图像编码器的特征通过 cross-attention 给到 decoder，让模型生成/补全图像描述，这样对比损失仍然存在，并且图像描述的过程能够让模型学习到更多丰富的信息。
 
-![CoCa](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F99d7060b98fd62895d5b4ab76f265e5432ae9c54-2554x1202.png&w=3840&q=75)
+![CoCa](/assets/images/cs231n/cs231n-54b2287488a9.webp)
 
 CoCa 的架构在 CLIP 的基础上进行了不对称的改造：
 
@@ -113,36 +113,36 @@ CLIP 风格的模型的主要优势是训练目标简单，推理很快；尤其
 
 传统的语言模型通过注意力机制回顾历史文本上下文来预测下一个词，例如输入"Cats are so"，模型预测 “cute” 。而LLaVA 则是将图像翻译为 LLM 能够理解的 Token 序列，并将其作为额外的上下文输入给模型。
 
-![LLaVA Key Idea](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F9ef00256cbd1ebbf1381b20aff6cc1b6050d09bf-2552x1220.png&w=3840&q=75)
+![LLaVA Key Idea](/assets/images/cs231n/cs231n-18dae6ccd4b3.webp)
 
 #### flamingo
 
 Flamingo 的设计历年不再简单地将图像 Token 拼接在输入端，而是通过一种复杂的交叉注意力机制将视觉信息注入到大语言模型的每一层中。
 
-![Flamingo整体架构](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F912a6792ec5660ba0dc3eee0e6a9407d25be024c-2556x1290.png&w=3840&q=75)
+![Flamingo整体架构](/assets/images/cs231n/cs231n-bb33e424f352.webp)
 
 为了保留预训练模型中蕴含的丰富知识并降低训练成本，Flamingo 采取了严格的冻结策略，使用预训练的视觉编码器（冻结）提取特征以及预训练的大语言模型（冻结），仅训练新插入的连接模块。
 
 - Perceiver Resampler：不同的图像可能有不同的分辨率，且特征图的大小可能很大，直接输入 LLM 会导致计算量激增，于是引入 Perceiver Resampler，其是一个小型的 Transformer 模块，能够将任意大小的视觉特征图转换为固定数量的视觉 token，这不仅统一了输入维度，还显著降低了计算复杂度。
 - GATED XATTN-DENSE：在 LLM 的每一层 Self-Attention 之前，插入一个 Cross-Attention 层。该层使用文本 Token 作为 Query，视觉 Token 作为 Key 和 Value，从而让语言模型查询视觉信息。为了防止初始训练时视觉噪音破坏 LLM 原有的语言能力，该模块的输出经过一个 tanh 门控机制，门控参数初始化为 0，这意味着在训练初期，模型只依赖纯语言能力（即跳过视觉信息），随着训练进行，门控逐渐打开，引入视觉特征。
 
-![门限跨注意力机制](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fc6e7a62f2cfe2d9b9f78dee14bdb30a730c224a7-2560x1294.png&w=3840&q=75)
+![门限跨注意力机制](/assets/images/cs231n/cs231n-22fe92728bf7.webp)
 
 Flamingo 使用的训练数据主要有交织数据格式与因果掩码机制。
 
 - Interleaved Image-Text Data：训练数据不是简单的单图-单文对，而是图像-文本-图像-文本的长序列，这种格式模拟了网页的结构，其中图像和文本交替出现：
 
-![Interleaved Image-Text Data](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fc064b6ba662b4483dc841a75ad4742d33e6fb6e3-2546x924.png&w=3840&q=75)
+![Interleaved Image-Text Data](/assets/images/cs231n/cs231n-53264c664b07.webp)
 
-![Interleaved Image-Text Data](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fc064b6ba662b4483dc841a75ad4742d33e6fb6e3-2546x924.png&w=3840&q=75)
+![Interleaved Image-Text Data](/assets/images/cs231n/cs231n-53264c664b07.webp)
 
 - Causal Masking：为了确保生成的逻辑性，Flamingo 设计了特殊的掩码方案。当模型生成 Image 1 的描述时，其只能够通过 Cross-Attention 看到 Image 1 的视觉特征，而被禁止看到 Image 2 及之后的图像。而 LLM 的 Self-Attention 允许模型看到之前所有的文本历史，这种设计使得模型能够基于之前的对话历史进行推理，同时精确地将描述对应到特定的图像上。
 
-![Causal Masking](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F46e00810fe7463802e7b28a61461ee1f87a634cb-2556x1060.png&w=3840&q=75)
+![Causal Masking](/assets/images/cs231n/cs231n-61c71b2ea039.webp)
 
 得益于上述的架构和数据策略，Flamingo 得到了多模态领域下的类似 GPT-3 的上下文学习能力。用户可以通过在提示词中提供几个示例来教模型执行新任务，而无需更新模型权重。
 
-![in-context learning](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F54d46b8486b9a5123898b97c7fbbc82a40d17d92-2556x1246.png&w=3840&q=75)
+![in-context learning](/assets/images/cs231n/cs231n-3b38e5d06662.webp)
 
 ### Segment Anything Model（SAM）
 
@@ -154,7 +154,7 @@ Flamingo 使用的训练数据主要有交织数据格式与因果掩码机制�
 
 为了解决歧义性，SAM 设计了统一的 Prompt 接口：文本/点/框都可以作为 prompt 输入：
 
-![SAM架构](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2Fea14efefd2e2144d5ab7eb91fec6c076a56e61cb-2556x1294.png&w=3840&q=75)
+![SAM架构](/assets/images/cs231n/cs231n-ae87b79b6516.webp)
 
 
 
@@ -180,7 +180,7 @@ SAM 可以抽象成 Image Encoder、Prompt Encoder 以及 Lightweight Mask Decod
 
 对于涉及逻辑运算、计数或多步推理的复杂问题（例如：“这两艘船上总共有多少人？”），直接让 VLM 回答容易产生幻觉。
 
-![VisProg](https://asyncdontbeblue.top/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Farld2ftq%2Fproduction%2F3cc60a6afd74c9833450ee224f1ce4c106470aa2-2556x1292.png&w=3840&q=75)
+![VisProg](/assets/images/cs231n/cs231n-68982e6cf4ac.webp)
 
 不再让 LLM 直接输出答案，而是让 LLM 生成一段可执行的程序，LLM 接收自然语言指令（如“统计两张图的人数之和”），LLM 生成调用特定视觉 API 的代码。例如：
 

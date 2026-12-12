@@ -16,11 +16,11 @@ CS231n 学习笔记第 16 章，整理机器人学习与强化学习的基本概
 
 ## chapter16 机器人学习
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/afdbd5c1d1b11ffb06e53cbc5103ffdb.png)
+![img](/assets/images/cs231n/cs231n-324c8011f5d6.png)
 
 代理观察到一个状态；可能是嘈杂的或不完整的。奖励告诉代理它的表现有多好。
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/d6d018ffc3605056301423f8c7d623b4.png)
+![img](/assets/images/cs231n/cs231n-6a3434080761.png)
 
 例子：倒立摆问题
         目标：在可移动的小车上平衡一个杆
@@ -74,7 +74,7 @@ CS231n 学习笔记第 16 章，整理机器人学习与强化学习的基本概
   - 环境从分布中采样下一个状态 𝑠ₜ₊₁，该分布由当前状态 𝑠ₜ 和选择的动作 𝑎ₜ 决定。
   - 代理接收奖励 𝑟ₜ 和下一个状态 𝑠ₜ₊₁.
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/2c1b7b8bcbc2a52010df7cc8d79e151f.png)
+![img](/assets/images/cs231n/cs231n-399e046d5bc3.png)
 
 **寻找最优策略**
 
@@ -84,7 +84,7 @@ CS231n 学习笔记第 16 章，整理机器人学习与强化学习的基本概
 
 解决方案：最大化奖励的期望总和。
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/e22df03ace3f3757718d7f5a82c357c2.png)
+![img](/assets/images/cs231n/cs231n-7ae71f8e1fe5.png)
 
 **值函数和 Q 函数**
 
@@ -92,11 +92,15 @@ CS231n 学习笔记第 16 章，整理机器人学习与强化学习的基本概
 
 一个状态有多好？在状态 𝑠 的值函数是从状态 s开始遵循策略的期望累积奖励：
 
-![V^\pi(s) = \mathbb{E}_{\pi} \left[ \sum_{t=0}^\infty \gamma^t r_t \mid s_0 = s \right]](https://latex.csdn.net/eq?V%5E%5Cpi%28s%29%20%3D%20%5Cmathbb%7BE%7D_%7B%5Cpi%7D%20%5Cleft%5B%20%5Csum_%7Bt%3D0%7D%5E%5Cinfty%20%5Cgamma%5Et%20r_t%20%5Cmid%20s_0%20%3D%20s%20%5Cright%5D)
+$$
+V^\pi(s) = \mathbb{E}_{\pi} \left[ \sum_{t=0}^\infty \gamma^t r_t \mid s_0 = s \right]
+$$
 
 一个状态-动作对有多好？在状态 𝑠 和动作 𝑎 的 Q 函数是在状态 𝑠 中采取动作 𝑎，然后遵循策略的期望累积奖励：
 
-![Q^\pi(s, a) = \mathbb{E}_{\pi} \left[ \sum_{t=0}^\infty \gamma^t r_t \mid s_0 = s, a_0 = a \right]](https://latex.csdn.net/eq?Q%5E%5Cpi%28s%2C%20a%29%20%3D%20%5Cmathbb%7BE%7D_%7B%5Cpi%7D%20%5Cleft%5B%20%5Csum_%7Bt%3D0%7D%5E%5Cinfty%20%5Cgamma%5Et%20r_t%20%5Cmid%20s_0%20%3D%20s%2C%20a_0%20%3D%20a%20%5Cright%5D)
+$$
+Q^\pi(s, a) = \mathbb{E}_{\pi} \left[ \sum_{t=0}^\infty \gamma^t r_t \mid s_0 = s, a_0 = a \right]
+$$
 
 **贝尔曼方程**
 
@@ -104,9 +108,11 @@ CS231n 学习笔记第 16 章，整理机器人学习与强化学习的基本概
 
 它给出在状态 𝑠 中采取动作 𝑎 时可能获得的未来奖励的最大值：
 
-![img](https://latex.csdn.net/eq?Q%5E*%28s%2C%20a%29%20%3D%20%5Cmax_%7B%5Cpi%7D%20%5Cleft%5B%20%5Cmathbb%7BE%7D%20%5Cleft%5B%20%5Csum_%7Bt%3D0%7D%5E%5Cinfty%20%5Cgamma%5Et%20r_t%20%5Cmid%20s_0%20%3D%20s%2C%20a_0%20%3D%20a%2C%20%5Cpi%20%5Cright%5D%20%5Cright%5D)
+$$
+Q^*(s, a) = \max_{\pi} \left[ \mathbb{E} \left[ \sum_{t=0}^\infty \gamma^t r_t \mid s_0 = s, a_0 = a, \pi \right] \right]
+$$
 
-Q* 编码了最优策略：![\pi^*(s) = \arg \max_a Q^*(s, a)](https://latex.csdn.net/eq?%5Cpi%5E*%28s%29%20%3D%20%5Carg%20%5Cmax_a%20Q%5E*%28s%2C%20a%29)
+Q* 编码了最优策略：$\pi^*(s) = \arg \max_a Q^*(s, a)$
 
 贝尔曼方程：Q* 满足以下递推关系：
 
@@ -168,7 +174,7 @@ $J(\theta) = \mathbb{E}_{\pi_\theta}\left[ \sum_{t=0}^\infty \gamma^t r_t \right
 
 希望计算：$\frac{\partial J}{\partial \theta}$
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/51820fcd085c458f24f982a7493136c8.png)
+![img](/assets/images/cs231n/cs231n-948b8ef79617.png)
 
 **策略梯度：REINFORCE算法**
 
@@ -176,21 +182,21 @@ $J(\theta) = \mathbb{E}_{\pi_\theta}\left[ \sum_{t=0}^\infty \gamma^t r_t \right
 
 定义：设 x 是按照策略 $\pi_\theta$ 得到的状态和动作的序列。这是一个随机变量：$x \sim p_\theta(x)$。
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/3ee4d175e07ca1907c1826b3d3aa55bc.png)
+![img](/assets/images/cs231n/cs231n-cf176cefaf9c.png)
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/1244b9fda4903a6b5cc76f1181f38914.png)
+![img](/assets/images/cs231n/cs231n-4fdb8568beb0.png)
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/ac8e3aa7cd41410f977f5d2444c20f0a.png)
+![img](/assets/images/cs231n/cs231n-4e2e9c684052.png)
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/f590c2705fac6bc8757a5f3a750b2824.png)
+![img](/assets/images/cs231n/cs231n-f49aba1c6739.png)
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/f8c3dd4f74f47df55aa904aa85cacb83.png)
+![img](/assets/images/cs231n/cs231n-d7f22d04d354.png)
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/216a0adede45e6c61ab8d9ea56e71583.png)
+![img](/assets/images/cs231n/cs231n-bf6f93f43e7e.png)
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/07a1788a50c936ad53b4243f1c5c8c97.png)
+![img](/assets/images/cs231n/cs231n-7541eab47009.png)
 
-![img](https://i-blog.csdnimg.cn/blog_migrate/7dd7ffc20b261f21d21ccb92724a4c86.png)
+![img](/assets/images/cs231n/cs231n-7f53173ce56e.png)
 
 无模型强化学习的问题：
 

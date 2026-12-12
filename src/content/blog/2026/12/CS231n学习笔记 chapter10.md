@@ -17,39 +17,39 @@ CS231n 学习笔记第 10 章，整理视频分类、3D CNN、双流网络与多
 ## chapter10 视频理解
 ### 视频分类
 对于视频，我们都熟悉，可以说视频是由许多张图片合成的 (当然这些图片之间有关联性)。如果说图像的形状是$3\times H \times W$(3 指的是 RGB 三通道)，那么视频的形状则是$T \times3\times H \times W$(或者$3\times T\times H \times W$)。既然视频与图片类似，且图片可以分类，那么视频也是可以的
-![img](https://i-blog.csdnimg.cn/blog_migrate/0f59bf020ba3e38b0a64e5827f9dc2a4.png)
+![img](/assets/images/cs231n/cs231n-8a4c89399b25.png)
 不过虽然视频可以进行分类，但是它存在着一个问题。那就是视频的内存太大了(对于没有压缩的视频，每个像素值大概在3个字节，而假设视频的fps是30，那么对于标清(分辨率为640×480)的视频，一分钟需要的内存大概在1.5G左右.而如果是超清(1920×1080)，一分钟需要的内存大概为10G左右)，而如果数据过大，需要的计算资源(比如说显存)就非常大。而这目前是很难实现的。因此，我们可以选取一部分帧，让它的帧率变小，同时降低它的分辨率，这样就降低了它的计算资源的要求。而在测试的时候，我们可以使用其他帧来测试，并取平均值。
-![img](https://i-blog.csdnimg.cn/blog_migrate/2724e1c07dd0612de106a407269ceb19.png)
+![img](/assets/images/cs231n/cs231n-c9ee3e28abd0.png)
 现在解决了视频过大的问题，且可以进行训练了，那么应该如何对视频进行分类呢？一个简单的办法是对于视频帧分开训练，即每帧图像都使用一个 CNN 来进行训练，然后在最后进行融合 (比如说使用全连接层或者全局平均池化层来将不同 2 维 CNN 训练出来的特征融合，最终得到一个结果)。不过这种方法有一个问题，那就是很难比较不同帧之间的低级特征。
 因此就有了第二种方法，它与第一个方法相反，先进行图片的融合 (即早期融合，就是 T 张形状为$3\times H\times W$的图像融合成一张形状为$3T\times H \times W$的图像)，再将其输入到 2 维 CNN 中。这样一来，就解决了最后进行特征融合而导致的低级特征不足的问题，但相对应的，这种方式使用一个卷积层来进行时域处理 (融合成一张图片) 可能不够。
 既然提出的两种方法都有不足，且卷积层都是 2 维的，那么我们就可以使用 3 维的卷积层和池化层来对视频进行处理，这样就既可以获取到输入的视频的时域信息，又可以避免上述的问题了。
-![img](https://i-blog.csdnimg.cn/blog_migrate/2801a3668bca896a4c26176dfd5128e5.png)
-![img](https://i-blog.csdnimg.cn/blog_migrate/99d20922ad68edbad09e2a6fbfe404a0.png)
-![img](https://i-blog.csdnimg.cn/blog_migrate/64c6a0745ec97f87d80d3175687abc2c.png)
+![img](/assets/images/cs231n/cs231n-3d995c44f220.png)
+![img](/assets/images/cs231n/cs231n-5925d6db6c3e.png)
+![img](/assets/images/cs231n/cs231n-ac200e8d4a1a.png)
 
 ### 3D CNN
 可以使用 3D CNN 来对视频进行分类，那么什么样子的网络是 3D CNN 呢？
 其实 3D CNN 与 2D CNN 是类似的。不同的是卷积层处理的是 3 维图像，即输入的特征由原来的 3 维 tensor 变成了 4 维 ($D\times T\times H\times W$)，同时，卷积层和池化层也变成了 3 维的。其形状如下图 (这样的话，时间维度 T 上的信息就能被卷积核给提取到了。其原理就是卷积层中的特征 map 都会与上一层中的多个相邻连续帧相连，这样就有了时间上的信息了)。
-![img](https://i-blog.csdnimg.cn/blog_migrate/faa6e818526ddcf1d908e3eb7abb3b76.png)
+![img](/assets/images/cs231n/cs231n-98b74dffcdb8.png)
 **对比**
-![img](https://i-blog.csdnimg.cn/blog_migrate/12495bcab9a57fd5ca97169e3d99d853.png)
+![img](/assets/images/cs231n/cs231n-e2df0a416018.png)
 这三种方法中，最后融合的方法在空间上是逐步进行特征融合，同时时间上是最后进行融合。早期融合在空间上的融合也比较慢，同时时间上则是在开始就进行融合。而3D CNN则是空间上和时间上都是逐步进行融合。
 ### 双流网络
 #### 光流
 其实，我们可以通过运动的信息来识别出这个运动的类别。同样地，在计算机中也有这种表示运动趋势的图像，那就是光流。光流被用于描述视频中物体的运动特征。通过提取光流，我们可以将背景中不必要的噪声 (视频中静止的部分) 全部忽略，只提取动作特征光流图像。如下图所示，通过光流计算，能知道第i帧图像和第i+1帧图像之间的位移场，也就是说，光流图像告诉了我们在下一帧的时候，每个像素会移动到哪一个位置。
-![img](https://i-blog.csdnimg.cn/blog_migrate/9497248c3c22ce08312206d2dbd20ed0.png)
+![img](/assets/images/cs231n/cs231n-43cbc9720ded.png)
 #### 双流网络（分离运动和外观）
 通过光流算法我们可以了解运动的趋势。那么，通过光流算法，我们可以将运动和外观分开，再分别训练，从而得到视频的分类结果，这就是双流网络(这里只是讲解双流网络的一种应用，它其实也还有其他应用的)。
-![img](https://i-blog.csdnimg.cn/blog_migrate/0026d07830ee258e74a2ab1be701c5c7.png)
+![img](/assets/images/cs231n/cs231n-a9554addb404.png)
 如上图所示，双流网络的一个形式主要就是有两个并行的网络结构。在这个双流网络中，其中一个网络是处理视频的单帧图像(静态的)，以提取外观特征。同时另一个网络则是处理多张光流帧，来获取时序运动信息。对于处理光流帧的网络，它运用的是早期融合的方式，它先将所有的光流图像放在一起，再通过卷积神经网络进行处理。而对于整个网络，它是后期融合的方式，即在两个网络的最后，将静态帧的特征与动态帧的特征一起进行融合(后期融合的方法有两种：第一种是将两个网络流的softmax得分进行平均；第二种是使用stacked $L_2$ -normalised softmax scores作为特征，以此来训练一个多分类线性SVM。
 ### 使用循环卷积网络进行处理
 到目前为止，我们只是使用卷积神经网络处理了一些非常短的视频(比如2-5秒)。那么，如果处理的视频试讲比较长呢？一个比较好的方法是利用之前学的循环神经网络结合卷积神经网络，也就是循环卷积网络来处理。循环卷积网络如下图所示，它的结构与多层循环神经网络相似，只不过中间的处理是卷积层，它每次都依赖于两个输入，分别为来自同一层的前一时间步的输出以及前一层同一时间步的输出。同时在每一层都使用不同的权重并通过时间来共享权重。也就是说，对于第L层，时间为t的输出，是由第L层，时间为t-1的输出以及第L-1层，时间为t的输出作为输入，再类似于RNN的循环得到的(具体过程如下面第二张图)。
-![img](https://i-blog.csdnimg.cn/blog_migrate/d4cf0fc59f00659421a75c68029c6e53.png)
-![img](https://i-blog.csdnimg.cn/blog_migrate/36367694300fe081aae1c46b9dd66613.png)
+![img](/assets/images/cs231n/cs231n-a7b4db49d5e6.png)
+![img](/assets/images/cs231n/cs231n-3056f5c1262a.png)
 在之前的学习中，我们知道了循环神经网络在处理长序列时速度会非常慢。同理，循环卷积网络在处理长序列时也会非常慢(因为不能并行处理)。对此，可以借鉴自注意力机制来获取长距离的特征信息，比如说Non-local attention。Non-local attention的流程如下图，首先，先通过三个1×1×1的3维卷积分别计算出q,k,v，再将q和k相乘之后进行sofmax，得到注意力权重，并将注意力权重与v相乘，然后再通过一个卷积层之后与输入相加。
-![img](https://i-blog.csdnimg.cn/blog_migrate/eb5d03611bacc22fe536123262190492.png)
+![img](/assets/images/cs231n/cs231n-8f93ad5941cb.png)
 ### 多模态视频理解
 对于视频，我们知道它除了有画面之外，还有声音。因此，我们对视频进行分析时，可以将这两种不同形态的特征进行一起训练，这样能得到更好的结果(比如说情绪识别，可以通过视频和声音来获得比单独的视频或者声音更加准确的结果)。此外，还可以通过多模态的网络来分离出一个视频中不同人员的声音和面部表情。这里我们只了解多模态的网络训练，一些多模态的网络结构如下图所示。
-![img](https://i-blog.csdnimg.cn/blog_migrate/fab99ebb71a43e176d1573d440f04a4c.png)
-![img](https://i-blog.csdnimg.cn/blog_migrate/e0efe53cfd2818cf1d5bd35c0707c737.png)
-![img](https://i-blog.csdnimg.cn/blog_migrate/5dd364c42733865bc35612b7a7e1dbe6.png)
+![img](/assets/images/cs231n/cs231n-2c01114d52a6.png)
+![img](/assets/images/cs231n/cs231n-e35e8322f949.png)
+![img](/assets/images/cs231n/cs231n-ce05ee7ac216.png)
